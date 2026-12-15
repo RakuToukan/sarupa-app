@@ -38,7 +38,7 @@ CSV mentah (78 MB) tidak masuk repo. Taruh `portland_housing.csv` di luar folder
 python scripts/train_model.py ..\portland_housing.csv
 ```
 
-Skrip melatih Decision Tree, Random Forest, dan XGBoost Regressor (target `log1p(harga)`), lalu menyimpan XGBoost sebagai model aplikasi.
+Skrip mereplikasi notebook `UAS ML.ipynb`: cleaning, split 80/20, 20 fitur hasil seleksi RF importance, dan hyperparameter hasil tuning untuk Decision Tree, Random Forest, dan XGBoost (target `log(harga)`). XGBoost disimpan sebagai model aplikasi. Jika notebook dijalankan ulang dan fitur atau hyperparameter terpilih berubah, perbarui `MODEL_FEATURES` di `src/features.py` dan `MODELS` di skrip ini.
 
 ## Foto rumah
 

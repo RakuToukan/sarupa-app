@@ -16,7 +16,7 @@ model.load_model(ROOT / "models" / "xgb_model.json")
 
 
 def predict(frame):
-    return np.expm1(model.predict(model_frame(frame)))
+    return np.exp(model.predict(model_frame(frame, meta)))
 
 
 def test_predictions_in_sane_range():
@@ -26,8 +26,8 @@ def test_predictions_in_sane_range():
 
 def test_bigger_house_costs_more():
     area = nearby(houses, *PORTLAND_CENTER, 1.0)
-    base = default_inputs(area, houses, *PORTLAND_CENTER, meta["latest_sold_month"])
-    small, big = predict(pd.DataFrame([{**base, "living_area": 1200}, {**base, "living_area": 3500}]))
+    base = default_inputs(area, houses, *PORTLAND_CENTER)
+    small, big = predict(pd.DataFrame([{**base, "livingArea": 1200}, {**base, "livingArea": 3500}]))
     assert big > small
 
 

@@ -16,7 +16,7 @@ cols = st.columns(4)
 cols[0].metric("Baris mentah", number(summary["raw_rows"]))
 cols[1].metric("Kolom mentah", number(summary["raw_columns"]))
 cols[2].metric("Rumah terjual bersih", number(summary["clean_rows"]))
-cols[3].metric("Fitur model", summary["model_features"])
+cols[3].metric("Fitur model", f"{summary['model_features']} dari {summary['cleaned_features']}")
 
 left, right = st.columns(2, gap="large")
 with left:

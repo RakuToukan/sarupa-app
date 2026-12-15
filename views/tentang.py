@@ -17,14 +17,17 @@ st.markdown("""
 **Data**
 
 - [Portland Housing Prices/Sales Jul 2020 – Jul 2021](https://www.kaggle.com/datasets/threnjen/portland-housing-prices-sales-jul-2020-jul-2021), Kaggle (threnjen), lisensi CC0.
-- Hanya rumah berstatus terjual dengan harga ≥ $50.000.
+- Hanya rumah berstatus terjual dengan harga ≥ $50.000, tanpa duplikat.
 - Foto rumah dari Google Street View atau Mapillary. Jika tidak ada, dipakai foto satelit Esri World Imagery.
 
 **Model**
 
-- XGBoost Regressor, target log(harga jual), 15 fitur: lokasi, jarak ke pusat kota, kamar,
-  luas, tahun dibangun, luas tanah, tipe rumah, fasilitas, rating sekolah, dan bulan transaksi.
-- Prediksi memakai kondisi pasar bulan terakhir data (Juli 2021).
+- Sama dengan notebook UAS ML.ipynb: XGBoost Regressor hasil tuning, target log(harga jual).
+- 20 fitur hasil seleksi RF importance (dari 345 fitur setelah cleaning): luas bangunan, luas tanah,
+  kamar mandi, tahun dibangun, umur rumah, lokasi, jarak ke pusat kota, kode pos, jarak / ukuran /
+  rating sekolah terdekat, peralatan rumah, HOA, potensi surya, dan bulan transaksi.
+- Fitur yang tidak ada di form diisi median rumah terjual dalam radius; kode pos dari rumah terdekat.
+- Prediksi memakai bulan transaksi Juli dan tahun 2021.
 - Rentang harga adalah persentil 10–90 rasio harga aktual / prediksi di data test.
 - Alasan harga dihitung dari kontribusi fitur XGBoost (SHAP), dikonversi ke perkiraan USD.
 """)

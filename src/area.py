@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from src.features import HOME_TYPES, haversine_km
+from src.features import LATEST_SALE_MONTH, RAW_FEATURES, haversine_km
 
 OUT_OF_AREA_KM = 1.5  # titik tanpa transaksi sejauh ini dianggap di luar wilayah data
 LIMITED_DATA = 10
@@ -23,38 +23,36 @@ def is_out_of_area(houses, lat, lon):
     return with_distance(houses, lat, lon)["distance_km"].min() > OUT_OF_AREA_KM
 
 
+def nearest_house(houses, lat, lon):
+    return with_distance(houses, lat, lon).nsmallest(1, "distance_km").iloc[0]
+
+
 def place_label(houses, lat, lon):
-    nearest = with_distance(houses, lat, lon).nsmallest(1, "distance_km").iloc[0]
+    nearest = nearest_house(houses, lat, lon)
     return f"{nearest['city']} {nearest['zipcode']}, Oregon"
 
 
-def default_inputs(area, houses, lat, lon, latest_month):
-    """Isi form dengan median area; jika area kosong, pakai median seluruh data."""
-    source = area if len(area) else houses
+# Fitur yang dibulatkan supaya form mudah dibaca.
+ROUNDING = {"bathrooms": 0.5, "livingArea": 10, "lotSize": 10, "yearBuilt": 1}
 
-    def median(column, step=1.0):
+
+def default_inputs(area, houses, lat, lon):
+    """Input model: median area untuk tiap fitur, kode pos dari rumah terdekat.
+
+    Jika area kosong, median diambil dari seluruh data.
+    """
+    source = area if len(area) else houses
+    inputs = {"latitude": lat, "longitude": lon, "sale_month": float(LATEST_SALE_MONTH),
+              "sale_year": 2021.0, "zipcode": nearest_house(houses, lat, lon)["zipcode"]}
+    for column in RAW_FEATURES:
+        if column in inputs:
+            continue
         value = source[column].median()
         if pd.isna(value):
             value = houses[column].median()
-        return float(np.round(value / step) * step)
-
-    home_type = source["home_type"].mode()
-    return {
-        "latitude": lat,
-        "longitude": lon,
-        "bedrooms": median("bedrooms"),
-        "bathrooms": median("bathrooms", 0.5),
-        "living_area": median("living_area", 10),
-        "year_built": median("year_built"),
-        "lot_size": median("lot_size", 10),
-        "home_type": home_type.iloc[0] if len(home_type) else HOME_TYPES[0],
-        "stories": median("stories"),
-        "garage": median("garage"),
-        "fireplace": median("fireplace"),
-        "cooling": median("cooling"),
-        "school_rating": median("school_rating", 0.1),
-        "sold_month": latest_month,
-    }
+        step = ROUNDING.get(column)
+        inputs[column] = float(np.round(value / step) * step) if step else float(value)
+    return inputs
 
 
 def area_profile(area):
@@ -63,8 +61,8 @@ def area_profile(area):
         "median_price": area["price"].median(),
         "bedrooms": area["bedrooms"].median(),
         "bathrooms": area["bathrooms"].median(),
-        "living_area": area["living_area"].median(),
-        "year_built": area["year_built"].median(),
+        "livingArea": area["livingArea"].median(),
+        "yearBuilt": area["yearBuilt"].median(),
         "segments": area["segment"].value_counts(normalize=True).to_dict(),
     }
 

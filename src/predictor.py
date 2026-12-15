@@ -14,16 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Fitur yang digabung jadi satu baris "alasan harga".
 REASON_GROUPS = {
-    "lokasi": ["latitude", "longitude", "dist_downtown_km"],
-    "luas": ["living_area"],
-    "kamar_tidur": ["bedrooms"],
+    "lokasi": ["latitude", "longitude", "dist_downtown_km", "address/zipcode"],
+    "luas": ["livingArea"],
     "kamar_mandi": ["bathrooms"],
-    "tahun": ["year_built"],
-    "tanah": ["lot_size"],
-    "tipe": ["home_type_code"],
-    "sekolah": ["school_rating"],
-    "fasilitas": ["garage", "fireplace", "cooling", "stories"],
-    "waktu": ["sold_month"],
+    "umur": ["yearBuilt", "house_age"],
+    "tanah": ["lotSize"],
+    "sekolah": ["schools/0/distance", "schools/0/size", "schools/1/rating", "schools/1/distance",
+                "schools/2/size", "schools/2/distance"],
+    "fasilitas": ["appliances__built_in_refrigerator", "appliances__count",
+                  "resoFacts/hasAssociation", "solarPotential/buildFactor"],
+    "waktu": ["sale_month"],
 }
 
 
@@ -47,13 +47,13 @@ def load_houses():
 def predict(inputs: dict):
     """Kembalikan harga prediksi (USD), rentang, segmen, dan dampak tiap kelompok fitur."""
     meta = load_meta()
-    frame = model_frame(pd.DataFrame([inputs]))
+    frame = model_frame(pd.DataFrame([inputs]), meta)
     booster = load_model().get_booster()
     matrix = xgb.DMatrix(frame, feature_names=MODEL_FEATURES)
     log_price = float(booster.predict(matrix)[0])
     contributions = booster.predict(matrix, pred_contribs=True)[0][:-1]  # kolom terakhir = bias
 
-    price = float(np.expm1(log_price))
+    price = float(np.exp(log_price))
     segment = segment_of(price)
     low, high = meta["price_intervals"].get(segment, meta["price_intervals"]["Semua"])
 
@@ -62,7 +62,7 @@ def predict(inputs: dict):
     for group, features in REASON_GROUPS.items():
         shift = sum(by_feature[f] for f in features)
         # Perkiraan dampak dalam USD: harga sekarang dikurangi harga jika kontribusi kelompok ini nol.
-        impacts[group] = price - float(np.expm1(log_price - shift))
+        impacts[group] = price - float(np.exp(log_price - shift))
 
     return {
         "price": price,

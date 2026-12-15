@@ -5,9 +5,9 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from src import area as area_lib
-from src.features import (HOME_TYPE_LABELS, PORTLAND_CENTER, SEGMENT_COLORS, SEGMENTS,
+from src.features import (PORTLAND_CENTER, SEGMENT_COLORS, SEGMENTS,
                           haversine_km)
-from src.predictor import load_houses, load_meta, predict
+from src.predictor import load_houses, predict
 from src.photos import ATTRIBUTION, house_photo
 from src.ui import GREEN, badge, html, legend, number, page_header, usd, usd_k
 
@@ -15,7 +15,6 @@ RADIUS_OPTIONS = {"0,5 km": 0.5, "1 km": 1.0, "2 km": 2.0}
 MAP_SAMPLE = 1000
 
 houses = load_houses()
-meta = load_meta()
 state = st.session_state
 state.setdefault("selected", None)      # (lat, lon) lokasi terpilih
 state.setdefault("last_click", None)
@@ -140,15 +139,15 @@ def empty_card(icon, icon_bg, title, text, notice=None):
 def reason_rows(inputs, impacts):
     dist = haversine_km(inputs["latitude"], inputs["longitude"], *PORTLAND_CENTER)
     labels = {
-        "lokasi": f"Jarak {number(dist, 0)} km dari pusat kota",
-        "luas": f"Luas {number(inputs['living_area'])} sqft",
-        "kamar_tidur": f"{number(inputs['bedrooms'])} kamar tidur",
+        "lokasi": f"Lokasi: {number(dist, 0)} km dari pusat kota, ZIP {inputs['zipcode']}",
+        "luas": f"Luas {number(inputs['livingArea'])} sqft",
         "kamar_mandi": f"{number(inputs['bathrooms'], 1).removesuffix(',0')} kamar mandi",
-        "tahun": f"Dibangun tahun {inputs['year_built']:.0f}",
-        "tanah": f"Tanah {number(inputs['lot_size'])} sqft",
-        "tipe": HOME_TYPE_LABELS.get(inputs["home_type"], inputs["home_type"]),
-        "sekolah": f"Rating sekolah sekitar {number(inputs['school_rating'], 1)}/10",
-        "fasilitas": "Garasi, perapian, AC, jumlah lantai",
+        "umur": f"Dibangun {inputs['yearBuilt']:.0f} (umur {2021 - inputs['yearBuilt']:.0f} th)",
+        "tanah": f"Tanah {number(inputs['lotSize'])} sqft",
+        "sekolah": f"Sekolah sekitar: rating {number(inputs['schools/1/rating'])}/10, "
+                   f"terdekat {number(inputs['schools/0/distance'], 1)} km",
+        "fasilitas": f"{number(inputs['appliances__count'])} peralatan rumah, "
+                     f"HOA {'ada' if inputs['resoFacts/hasAssociation'] >= 0.5 else 'tidak ada'}",
     }
     top = sorted((k for k in impacts if k != "waktu"), key=lambda k: -abs(impacts[k]))[:5]
     scale = max(abs(impacts[k]) for k in top) or 1
@@ -181,8 +180,8 @@ def house_cards(area):
             details.append(f"{row.bedrooms:.0f} tidur")
         if row.bathrooms > 0:
             details.append(f"{number(row.bathrooms, 1).removesuffix(',0')} mandi")
-        if row.living_area > 0:
-            details.append(f"{number(row.living_area)} sqft")
+        if row.livingArea > 0:
+            details.append(f"{number(row.livingArea)} sqft")
         cards += (f'<div class="house">{thumb}<div>'
                   f'<div><span class="house-price">{usd_k(row.price)}</span> &nbsp;{badge(row.segment)}</div>'
                   f'<div class="house-meta">{escape(str(row.address))}</div>'
@@ -204,7 +203,7 @@ with right:
                    notice="Prediksi tidak tersedia di lokasi ini.")
     else:
         loc_id = location_id(selected)
-        defaults = area_lib.default_inputs(area, houses, *selected, meta["latest_sold_month"])
+        defaults = area_lib.default_inputs(area, houses, *selected)
         inputs = {**defaults, **state.overrides.get(loc_id, {})}
         result = predict(inputs)
         profile = area_lib.area_profile(area)
@@ -264,8 +263,8 @@ with right:
                 ("Median harga", stat(profile["median_price"], usd_k)),
                 ("Kamar tidur", stat(profile["bedrooms"], lambda v: number(v))),
                 ("Kamar mandi", stat(profile["bathrooms"], lambda v: number(v, 1).removesuffix(",0"))),
-                ("Luas", stat(profile["living_area"], lambda v: f"{number(v)} sqft")),
-                ("Tahun dibangun", stat(profile["year_built"], lambda v: f"{v:.0f}")),
+                ("Luas", stat(profile["livingArea"], lambda v: f"{number(v)} sqft")),
+                ("Tahun dibangun", stat(profile["yearBuilt"], lambda v: f"{v:.0f}")),
             ]
             grid = "".join(f'<div><div class="stat-label">{n}</div><div class="stat-value">{v}</div></div>'
                            for n, v in stats)
@@ -287,19 +286,15 @@ with right:
                  '<div class="card-sub">Ubah karakteristik untuk prediksi baru</div>')
             with st.form(f"adjust_{loc_id}", border=False):
                 c1, c2 = st.columns(2)
-                bedrooms = c1.number_input("Kamar tidur", 0, 12, int(inputs["bedrooms"]))
+                living = c1.number_input("Luas bangunan (sqft)", 200, 20000, int(inputs["livingArea"]), 50)
                 bathrooms = c2.number_input("Kamar mandi", 0.0, 10.0, float(inputs["bathrooms"]), 0.5,
-                                       format="%.1f")
-                living = c1.number_input("Luas (sqft)", 200, 20000, int(inputs["living_area"]), 50)
-                year = c2.number_input("Tahun dibangun", 1850, 2021, int(inputs["year_built"]))
-                home_type = st.selectbox("Tipe rumah", list(HOME_TYPE_LABELS),
-                                         index=list(HOME_TYPE_LABELS).index(inputs["home_type"]),
-                                         format_func=HOME_TYPE_LABELS.get)
+                                            format="%.1f")
+                year = c1.number_input("Tahun dibangun", 1850, 2021, int(inputs["yearBuilt"]))
+                lot = c2.number_input("Luas tanah (sqft)", 0, 500000, int(inputs["lotSize"]), 100)
                 if st.form_submit_button("Hitung Ulang", type="primary", width="stretch"):
                     state.overrides[loc_id] = {
-                        "bedrooms": float(bedrooms), "bathrooms": float(bathrooms),
-                        "living_area": float(living), "year_built": float(year),
-                        "home_type": home_type}
+                        "livingArea": float(living), "bathrooms": float(bathrooms),
+                        "yearBuilt": float(year), "lotSize": float(lot)}
                     st.rerun()
 
         # Rumah terjual terdekat
