@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.streamlit/secrets.toml
+*.csv.zip
+portland_housing.csv
+.pytest_cache/

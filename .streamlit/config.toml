@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#1B4D3E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F7F5"
+textColor = "#1F2A24"
+font = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+runOnSave = true
