@@ -1,7 +1,6 @@
 from html import escape
 
 import folium
-import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -9,7 +8,7 @@ from src import area as area_lib
 from src.features import (HOME_TYPE_LABELS, PORTLAND_CENTER, SEGMENT_COLORS, SEGMENTS,
                           haversine_km)
 from src.predictor import load_houses, load_meta, predict
-from src.streetview import thumbnail
+from src.photos import ATTRIBUTION, house_photo
 from src.ui import GREEN, badge, html, legend, number, page_header, usd, usd_k
 
 RADIUS_OPTIONS = {"0,5 km": 0.5, "1 km": 1.0, "2 km": 2.0}
@@ -44,18 +43,22 @@ def build_map(selected, radius_km, area):
     # Redupkan peta dasar supaya titik segmen lebih menonjol.
     fmap.get_root().header.add_child(folium.Element(
         "<style>.leaflet-tile-pane{filter:grayscale(0.85) brightness(1.04) contrast(0.9)}</style>"))
+    # Lingkaran radius digambar paling bawah dan tidak menangkap mouse, supaya titik di
+    # dalamnya tetap bisa di-hover dan klik di dalam radius tetap memilih lokasi baru.
+    if selected:
+        folium.Circle(selected, radius=radius_km * 1000, color=GREEN, weight=1.5,
+                      fill=True, fill_color=GREEN, fill_opacity=0.08,
+                      interactive=False).add_to(fmap)
     points = map_sample()
     if len(area):
         points = points.drop(index=area.index, errors="ignore")
-        points = pd.concat([points, area.head(400)])
-    for row in points.itertuples():
-        color = SEGMENT_COLORS[row.segment]
-        folium.CircleMarker((row.latitude, row.longitude), radius=3, color=color, weight=1,
-                            fill=True, fill_color=color, fill_opacity=0.85,
-                            tooltip=f"{usd_k(row.price)} · {row.segment}").add_to(fmap)
+    for frame, size in ((points, 3), (area.head(400), 4.5)):
+        for row in frame.itertuples():
+            color = SEGMENT_COLORS[row.segment]
+            folium.CircleMarker((row.latitude, row.longitude), radius=size, color=color, weight=1,
+                                fill=True, fill_color=color, fill_opacity=0.85,
+                                tooltip=f"{usd_k(row.price)} · {row.segment}").add_to(fmap)
     if selected:
-        folium.Circle(selected, radius=radius_km * 1000, color=GREEN, weight=1.5,
-                      fill=True, fill_color=GREEN, fill_opacity=0.08).add_to(fmap)
         folium.Marker(selected, icon=folium.Icon(color="darkgreen", icon="home", prefix="fa"),
                       tooltip="Lokasi terpilih").add_to(fmap)
     return fmap
@@ -166,9 +169,13 @@ def reason_rows(inputs, impacts):
 def house_cards(area):
     cards = ""
     for row in area.head(5).itertuples():
-        image = thumbnail(round(row.latitude, 6), round(row.longitude, 6))
-        thumb = (f'<img class="thumb" src="{image}" alt="Street View">' if image
-                 else '<div class="thumb empty">Foto tidak<br>tersedia</div>')
+        image, source = house_photo(round(row.latitude, 6), round(row.longitude, 6))
+        if image:
+            pin = '<span class="thumb-pin"></span>' if source == "Satelit" else ""
+            thumb = (f'<div class="thumb-wrap"><img class="thumb" src="{image}" alt="Foto {source}">'
+                     f'{pin}<span class="thumb-tag">{source}</span></div>')
+        else:
+            thumb = '<div class="thumb empty">Foto tidak<br>tersedia</div>'
         details = []
         if row.bedrooms > 0:
             details.append(f"{row.bedrooms:.0f} tidur")
@@ -301,5 +308,5 @@ with right:
             html('<div class="card-title">Rumah terjual terdekat</div>'
                  f'<div class="card-sub">{shown} dari {len(area)} transaksi dalam radius '
                  f"{radius_label}</div>"
-                 + (house_cards(area) if shown else
-                    '<p class="muted">Tidak ada transaksi dalam radius ini.</p>'))
+                 + (house_cards(area) + f'<p class="small" style="margin:4px 0 0">{ATTRIBUTION}</p>'
+                    if shown else '<p class="muted">Tidak ada transaksi dalam radius ini.</p>'))

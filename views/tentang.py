@@ -18,7 +18,7 @@ st.markdown("""
 
 - [Portland Housing Prices/Sales Jul 2020 – Jul 2021](https://www.kaggle.com/datasets/threnjen/portland-housing-prices-sales-jul-2020-jul-2021), Kaggle (threnjen), lisensi CC0.
 - Hanya rumah berstatus terjual dengan harga ≥ $50.000.
-- Foto rumah dari Google Street View, jika tersedia.
+- Foto rumah dari Google Street View atau Mapillary. Jika tidak ada, dipakai foto satelit Esri World Imagery.
 
 **Model**
 

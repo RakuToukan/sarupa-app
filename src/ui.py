@@ -53,6 +53,11 @@ h1, h2, h3 { color: #1F2A24; letter-spacing: -0.01em; }
 
 .house { display: grid; grid-template-columns: 112px 1fr auto; gap: 14px; align-items: center;
          background: #F5F7F5; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+.thumb-wrap { position: relative; width: 112px; height: 70px; }
+.thumb-tag { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,0.55); color: #fff;
+             font-size: 0.58rem; padding: 1px 6px; border-radius: 4px; }
+.thumb-pin { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+             border-radius: 50%; background: #E08A2E; border: 2px solid #fff; }
 .thumb { width: 112px; height: 70px; border-radius: 8px; object-fit: cover; display: block; }
 .thumb.empty { background: #E3E7E4; color: #7A847F; font-size: 0.65rem; display: flex;
                align-items: center; justify-content: center; text-align: center; }

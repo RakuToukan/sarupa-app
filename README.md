@@ -12,7 +12,7 @@ views/                      halaman: survei, perbandingan_model, eksplorasi_data
 src/features.py             konstanta segmen + fitur model (dipakai training dan app)
 src/predictor.py            muat model, prediksi, rentang harga, alasan harga (kontribusi XGBoost)
 src/area.py                 rumah dalam radius, profil area, pencarian alamat/kode pos
-src/streetview.py           thumbnail Google Street View (opsional)
+src/photos.py               thumbnail rumah: Street View, Mapillary, cadangan satelit Esri
 src/ui.py                   CSS dan komponen HTML
 scripts/train_model.py      latih ulang model dari CSV mentah
 models/                     xgb_model.json, meta.json, metrics.csv, test_predictions.parquet
@@ -40,21 +40,21 @@ python scripts/train_model.py ..\portland_housing.csv
 
 Skrip melatih Decision Tree, Random Forest, dan XGBoost Regressor (target `log1p(harga)`), lalu menyimpan XGBoost sebagai model aplikasi.
 
-## Foto rumah (opsional)
+## Foto rumah
 
-Thumbnail rumah memakai Google Street View Static API. Tanpa key, kartu menampilkan "Foto tidak tersedia".
+Urutan sumber foto: Google Street View (jika `GOOGLE_MAPS_API_KEY` diisi), lalu foto Mapillary terdekat dalam 40 m (jika `MAPILLARY_TOKEN` diisi). Jika tidak ada key atau tidak ada foto, aplikasi memakai foto satelit Esri World Imagery dengan titik oranye di lokasi rumah. Esri tidak butuh key.
 
-1. Aktifkan Street View Static API di Google Cloud Console, buat API key, batasi key hanya untuk API itu, dan pasang kuota harian.
-2. Lokal: salin `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml`, lalu isi key. File ini sudah ada di `.gitignore`.
-3. Streamlit Community Cloud: isi key di Settings → Secrets dengan format yang sama.
+1. Daftar gratis di mapillary.com, buka Dashboard > Developers > Register application, lalu salin **Client Token**.
+2. Lokal: salin `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml`, lalu isi token. File ini sudah ada di `.gitignore`.
+3. Streamlit Community Cloud: isi token di Settings > Secrets dengan format yang sama.
 
-Gambar diambil di server dan dikirim sebagai base64, jadi key tidak terlihat di browser.
+Gambar diambil di server dan dikirim sebagai base64, jadi token tidak terlihat di browser. Atribusi Mapillary (CC BY-SA) dan Esri tampil di bawah daftar rumah.
 
 ## Deploy ke Streamlit Community Cloud
 
 1. Push folder ini sebagai repo GitHub.
 2. Di share.streamlit.io: Create app → pilih repo, branch `main`, file `app.py`.
 3. Advanced settings: pilih Python 3.13 (sama dengan lokal).
-4. Isi secret `GOOGLE_MAPS_API_KEY` jika memakai foto.
+4. Isi secret `GOOGLE_MAPS_API_KEY` dan/atau `MAPILLARY_TOKEN` jika memakai foto jalanan.
 
 Disclaimer: prediksi berdasarkan transaksi Juli 2020 – Juli 2021, bukan harga pasar saat ini.
