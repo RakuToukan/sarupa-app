@@ -19,7 +19,7 @@ cols = st.columns(4)
 cols[0].metric("Model terbaik", best["algoritma"])
 cols[1].metric("MAE", usd(best["MAE"]))
 cols[2].metric("MAPE", f"{best['MAPE']:.1%}")
-cols[3].metric("Akurasi segmen", f"{best['akurasi_segmen']:.1%}")
+cols[3].metric("R²", f"{best['R2']:.3f}")
 
 st.subheader("Metrik di data test")
 st.dataframe(
@@ -27,10 +27,8 @@ st.dataframe(
         MAE=metrics["MAE"].map(usd), RMSE=metrics["RMSE"].map(usd),
         MAPE=metrics["MAPE"].map("{:.1%}".format), R2=metrics["R2"].round(3),
         rmse_log=metrics["rmse_log"].round(4),
-        akurasi_segmen=metrics["akurasi_segmen"].map("{:.1%}".format),
         detik_training=metrics["detik_training"].round(1),
-    ).rename(columns={"algoritma": "Algoritma", "akurasi_segmen": "Akurasi segmen",
-                      "detik_training": "Waktu training (detik)", "R2": "R²",
+    ).rename(columns={"algoritma": "Algoritma", "detik_training": "Waktu training (detik)", "R2": "R²",
                       "rmse_log": "RMSE log"}),
     hide_index=True, width="stretch")
 

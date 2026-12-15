@@ -141,12 +141,11 @@ def main(csv_path):
             "MAE": mean_absolute_error(actual, pred),
             "RMSE": mean_squared_error(actual, pred) ** 0.5,
             "MAPE": mean_absolute_percentage_error(actual, pred),
-            "akurasi_segmen": float(np.mean([segment_of(p) for p in pred] == test["segment"].to_numpy())),
             "detik_training": seconds,
         })
         r = rows[-1]
         print(f"{name:13s} RMSE log {r['rmse_log']:.4f}  R2 {r['R2']:.4f}  MAE ${r['MAE']:,.0f}  "
-              f"MAPE {r['MAPE']:.1%}  segmen {r['akurasi_segmen']:.1%}  {seconds:.1f} dtk")
+              f"MAPE {r['MAPE']:.1%}  {seconds:.1f} dtk")
 
     metrics = pd.DataFrame(rows)
     pred = predictions["XGBoost"]

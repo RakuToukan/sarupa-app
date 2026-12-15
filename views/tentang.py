@@ -22,7 +22,6 @@ st.markdown("""
 
 **Model**
 
-- Sama dengan notebook UAS ML.ipynb: XGBoost Regressor hasil tuning, target log(harga jual).
 - 20 fitur hasil seleksi RF importance (dari 345 fitur setelah cleaning): luas bangunan, luas tanah,
   kamar mandi, tahun dibangun, umur rumah, lokasi, jarak ke pusat kota, kode pos, jarak / ukuran /
   rating sekolah terdekat, peralatan rumah, HOA, potensi surya, dan bulan transaksi.
